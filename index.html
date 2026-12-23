@@ -20,6 +20,10 @@
   header.top{position:sticky;top:0;z-index:20;background:rgba(247,244,238,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
   .top-inner{max-width:1060px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .brand{font-weight:700;letter-spacing:.02em;font-family:Georgia,"Songti SC",serif}
+  .syncbadge{margin-left:auto;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 11px;white-space:nowrap}
+  .syncbadge.synced{color:var(--ok);border-color:#bfd8c6;background:#eaf4ed}
+  .syncbadge.saving,.syncbadge.connecting{color:var(--warn);border-color:#e0c48e;background:#f9f0df}
+  .syncbadge.error{color:var(--accent);border-color:#e3b9b3;background:#f9e6e3}
   .nav{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
   .nav a{color:var(--muted)}
   main{max-width:1060px;margin:0 auto;padding:0 18px 60px}
@@ -116,7 +120,24 @@
   .note-area:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   .save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
   .save-state{font-size:12px;color:var(--muted)}
-  .save-state.err{color:var(--warn)}
+  .save-state.err{color:var(--accent)}
+  /* 公开评论区 */
+  .cmt-form{display:grid;gap:9px}
+  .cmt-name{width:100%;max-width:280px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px;color:var(--ink);font-family:inherit}
+  .cmt-name:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .cmt-list{margin-top:16px;display:grid;gap:10px}
+  .cmt-empty{font-size:13px;color:var(--muted);padding:6px 2px}
+  .cmt{display:flex;gap:10px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:11px 13px}
+  .cmt.mine{background:#fffaf2}
+  .cmt-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;font-family:Georgia,"Songti SC",serif}
+  .cmt-body{flex:1;min-width:0}
+  .cmt-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .cmt-name-badge{font-size:12.5px;font-weight:600;padding:1px 9px;border-radius:999px}
+  .cmt-me{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+  .cmt-time{font-size:11.5px;color:var(--muted)}
+  .cmt-del{margin-left:auto;font-size:11.5px;color:var(--muted);background:none;border:none;cursor:pointer;font-family:inherit;text-decoration:underline;padding:0}
+  .cmt-del:hover{color:var(--accent)}
+  .cmt-body-text{margin:0;font-size:13.5px;line-height:1.75;color:#3a352e;white-space:pre-wrap;word-break:break-word}
   .abstract-en summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
   .abstract-en p{margin-top:10px;font-size:13px;line-height:1.72;color:#4a443b}
   .meta-grid{display:grid;grid-template-columns:92px 1fr;gap:7px 14px;font-size:13px;margin:0}
@@ -143,6 +164,7 @@
       <a href="#library">文献库</a>
       <a href="#log">检索日志</a>
     </nav>
+    <span class="syncbadge connecting" id="syncbadge">云端同步连接中…</span>
   </div>
 </header>
 <main>
@@ -150,7 +172,7 @@
   <div class="hero" id="overview">
     <div class="kicker">英语专业本科毕业论文 · 工作台</div>
     <h1>脆弱的英雄：2026 年好莱坞电影中的男性脆弱性与“嬷嬷”式女性观看</h1>
-    <p class="lead">本页汇总论文的研究框架、三部 2026 年影片案例与已搜集的文献。点任意条目的<b>标题</b>进入详情子页面：中文简介、原文摘要中文版、APA 引用、原文摘要、原文与本地 PDF 链接，还能自己改评级、写笔记（输入即自动保存）。文献已同步导入 Zotero 库并打好等级/主题标签；获取状态分为已有本地全文、付费墙（无开放版本）、OA 被拦截、知网待登录补全。</p>
+    <p class="lead">本页汇总论文的研究框架、三部 2026 年影片案例与已搜集的文献。点任意条目的<b>标题</b>进入详情子页面：中文简介、原文摘要中文版、APA 引用、原文摘要、原文与本地 PDF 链接，还能自己改评级、在公开评论区署名留言（所有人可见，自动同步到云端数据库）。</p>
   </div>
 
   <section id="questions">
@@ -229,24 +251,100 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   const total = DATA.length;
   const zhCount = DATA.filter(isZh).length;
   const IS_FILE = location.protocol === 'file:';
-  const API = IS_FILE ? 'http://127.0.0.1:8765' : '';
   const pdfHref = (it) => (IS_FILE ? it.pdf : (it.pdfPub || it.pdf));
-  // online=true 表示同源/本机 API 可用（笔记与评级写入服务端）；纯静态托管（如 GitHub Pages）时自动降级为浏览器本地保存
-  let online = true;
   const LS = 'thesis-hub-user-state-v1';
+  // ---------- 云端数据库（Supabase · 项目 site_content 表）----------
+  const SB_URL = 'https://oiumkefvbnhnccmwmaul.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pdW1rZWZ2Ym5obmNjbXdtYXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxODExNjYsImV4cCI6MjA5Nzc1NzE2Nn0.7VnPc81bIV1hsufk2r1Eo-0EnZJJhex_tU-8oEiOxcE';
+  const STATE_ROW = 'thesis_workbench_state';   // 评级等站点状态：整行 JSON
+  const CMT_PREFIX = 'thesis_cmt_';             // 每条公开评论一行：thesis_cmt_<文献号>_<用户ID>_<时间>
+  const sbHeaders = (extra) => Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, extra || {});
 
-  // ---------- 笔记 / 评级：浏览器缓存 + 本机文献服务持久化 ----------
-  let state = { notes: {}, ratings: {} };
-  try { const s = JSON.parse(localStorage.getItem(LS) || '{}'); if (s && s.notes) state.notes = s.notes; if (s && s.ratings) state.ratings = s.ratings; } catch (_) {}
+  // 评级缓存（本机）+ 浏览器身份（用于区分“我的评论”）
+  let state = { ratings: {} };
+  try { const s = JSON.parse(localStorage.getItem(LS) || '{}'); if (s && s.ratings) state.ratings = s.ratings; } catch (_) {}
   const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (_) {} };
+  let uid = ''; try { uid = localStorage.getItem('thesis-hub-uid') || ''; } catch (_) {}
+  if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('thesis-hub-uid', uid); } catch (_) {} }
+  let myName = ''; try { myName = localStorage.getItem('thesis-hub-name') || ''; } catch (_) {}
+  let commentsByItem = {};
+  const commentsOf = (i) => commentsByItem[String(i)] || [];
+
   const GRADE_CLS = { 'A-已核验':'gA', 'B-精读':'gB', 'C-背景':'gC', '待核验':'gV' };
   const GRADES = ['A-已核验','B-精读','C-背景','待核验'];
   const TYPE_LABEL = { journalArticle:'期刊论文', book:'专著', bookSection:'专著章节', thesis:'学位论文', film:'影片案例' };
   const userRating = (it) => state.ratings[String(it._i)] && state.ratings[String(it._i)].grade;
   const gradeOf = (it) => userRating(it) || it.grade || '待核验';
   const gradeChanged = (it) => !!(userRating(it) && userRating(it) !== it.grade);
-  const noteOf = (it) => (state.notes[String(it._i)] && state.notes[String(it._i)].text) || '';
   const fmtTime = (iso) => { const d = new Date(iso || Date.now()); const p = (n) => String(n).padStart(2, '0'); return p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+
+  // 云端同步状态
+  let syncState = 'connecting', lastSyncAt = null;
+  function drawSyncBadge(){
+    const b = $('syncbadge'); if (!b) return;
+    b.className = 'syncbadge ' + syncState;
+    b.textContent = syncState === 'connecting' ? '云端同步连接中…'
+      : syncState === 'saving' ? '正在同步到云端…'
+      : syncState === 'synced' ? '云端已同步' + (lastSyncAt ? ' · ' + fmtTime(lastSyncAt.toISOString()) : '')
+      : '云端同步失败 · 暂存本机';
+  }
+  let ratingTimer = null, ratingSaving = false, ratingDirty = false;
+  async function cloudLoadState(){
+    const r = await fetch(SB_URL + '/rest/v1/site_content?select=value&id=eq.' + STATE_ROW, { headers: sbHeaders() });
+    if (!r.ok) throw new Error('load ' + r.status);
+    const rows = await r.json();
+    if (!rows.length || !rows[0].value) return { ratings: {} };
+    const v = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
+    return { ratings: v.ratings || {} };
+  }
+  async function cloudSaveState(){
+    const r = await fetch(SB_URL + '/rest/v1/site_content', { method: 'POST', headers: sbHeaders({ Prefer: 'resolution=merge-duplicates' }), body: JSON.stringify({ id: STATE_ROW, value: JSON.stringify(state), updated_at: new Date().toISOString() }) });
+    if (!r.ok) throw new Error('save ' + r.status);
+  }
+  function queueRatingSync(){
+    ratingDirty = true; clearTimeout(ratingTimer);
+    ratingTimer = setTimeout(flushRatingSync, 500);
+  }
+  async function flushRatingSync(){
+    if (ratingSaving) return;
+    ratingDirty = false; ratingSaving = true; syncState = 'saving'; drawSyncBadge();
+    try { await cloudSaveState(); syncState = 'synced'; lastSyncAt = new Date(); }
+    catch (_) { syncState = 'error'; }
+    ratingSaving = false; drawSyncBadge();
+  }
+  async function cloudLoadComments(){
+    const r = await fetch(SB_URL + '/rest/v1/site_content?select=id,value&id=like.' + CMT_PREFIX + '*', { headers: sbHeaders() });
+    if (!r.ok) throw new Error('comments ' + r.status);
+    const rows = await r.json();
+    const map = {};
+    rows.forEach(row => {
+      try {
+        const v = JSON.parse(row.value); const idx = String(v.idx || '');
+        if (!/^\d+$/.test(idx)) return;
+        (map[idx] = map[idx] || []).push({ rowId: row.id, idx, name: String(v.name || '匿名'), text: String(v.text || ''), ts: v.ts || '', uid: String(v.uid || '') });
+      } catch (_) {}
+    });
+    Object.values(map).forEach(list => list.sort((a, b) => String(a.ts).localeCompare(String(b.ts))));
+    commentsByItem = map;
+  }
+  async function postComment(idx, text, name){
+    const ts = new Date().toISOString();
+    const rowId = CMT_PREFIX + idx + '_' + uid + '_' + Date.now().toString(36);
+    const payload = { idx: String(idx), name, text, ts, uid };
+    const r = await fetch(SB_URL + '/rest/v1/site_content', { method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify({ id: rowId, value: JSON.stringify(payload), updated_at: ts }) });
+    if (!r.ok) throw new Error('post ' + r.status);
+    return Object.assign({ rowId }, payload);
+  }
+  async function deleteComment(rowId){
+    const r = await fetch(SB_URL + '/rest/v1/site_content?id=eq.' + encodeURIComponent(rowId), { method: 'DELETE', headers: sbHeaders() });
+    if (!r.ok) throw new Error('del ' + r.status);
+  }
+  // 同一署名的评论用同一种颜色（头像、署名底色、左侧色条一致），不同用户颜色不同
+  const AV_COLORS = [
+    ['#8a2f2a', '#f6e0dc'], ['#2f6b46', '#e3efe6'], ['#3b557a', '#e7ecf3'], ['#9a5b12', '#f4ead6'],
+    ['#6b4a8a', '#efe6f6'], ['#1f7570', '#e0f2f0'], ['#9a3d6b', '#f8e3ee'], ['#5a5348', '#eeeae2'],
+  ];
+  function nameColor(name){ let h = 0; for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return AV_COLORS[h % AV_COLORS.length]; }
 
   // access status labels: [badge text, badge class, filter label]
   const ACC = {
@@ -328,7 +426,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       if (topic && !it.tags.includes(topic)) return false;
       if (access && it.access !== access) return false;
       if (q) {
-        const hay = [it.title, (it.creators||[]).map(c => (c.firstName||'') + ' ' + c.lastName).join(' '), it.publicationTitle||it.publisher||it.university||'', it.summary, it.note, noteOf(it), (it.tags||[]).join(' ')].join(' ').toLowerCase();
+        const cmts = commentsOf(it._i).map(c => c.name + ' ' + c.text).join(' ');
+        const hay = [it.title, (it.creators||[]).map(c => (c.firstName||'') + ' ' + c.lastName).join(' '), it.publicationTitle||it.publisher||it.university||'', it.summary, it.note, cmts, (it.tags||[]).join(' ')].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -355,7 +454,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       (it.tags||[]).forEach(t => { if (GRADE_CLS[t]) return; tags.appendChild(el('span', isZh(it) ? 'tag lz' : 'tag', t)); });
       const acc = ACC[it.access];
       if (acc) tags.appendChild(el('span', 'tag ' + acc[1], acc[0]));
-      if (noteOf(it).trim()) tags.appendChild(el('span', 'tag note-flag', '有笔记'));
+      if (commentsOf(it._i).length) tags.appendChild(el('span', 'tag note-flag', '评论 ' + commentsOf(it._i).length));
       d.appendChild(tags);
       if (it.pdf) {
         const pa = el('a','pdflink','打开本地 PDF'); pa.href = pdfHref(it); pa.target = '_blank'; pa.rel = 'noopener';
@@ -394,7 +493,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     else delete state.ratings[key];
     saveLocal(); render();
     if (current === idx) renderDetail(idx);
-    if (online) fetch(API + '/api/rating', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx: key, grade: send }) }).catch(() => {});
+    queueRatingSync();
   }
 
   function renderDetail(idx){
@@ -418,7 +517,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     tags.appendChild(el('span','tag ' + (GRADE_CLS[g] || 'gV'), g + (gradeChanged(it) ? ' · 自改' : '')));
     (it.tags||[]).forEach(t => { if (GRADE_CLS[t]) return; tags.appendChild(el('span', isZh(it) ? 'tag lz' : 'tag', t)); });
     const acc = ACC[it.access]; if (acc) tags.appendChild(el('span','tag ' + acc[1], acc[0]));
-    if (noteOf(it).trim()) tags.appendChild(el('span','tag note-flag','有笔记'));
+    if (commentsOf(it._i).length) tags.appendChild(el('span','tag note-flag','评论 ' + commentsOf(it._i).length));
     wrap.appendChild(tags);
 
     // 动作按钮
@@ -462,28 +561,70 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     });
     s3.appendChild(gc); wrap.appendChild(s3);
 
-    // 我的笔记
+    // 公开批注与评论（所有人可见 · 署名 · 不同用户颜色区分）
     const s4 = el('div','dsec');
-    const h4 = el('h3'); h4.appendChild(document.createTextNode('我的笔记 ')); h4.appendChild(el('span','hint', online ? '输入即自动保存到本机文献服务，换浏览器上下文或重启后仍在' : '输入即自动保存在当前浏览器，换设备不同步')); s4.appendChild(h4);
-    const ta = el('textarea','note-area'); ta.placeholder = '写下你对这篇文献的想法、想引用的句子、和论文哪一部分相关……'; ta.value = noteOf(it); ta.spellcheck = false;
-    s4.appendChild(ta);
-    const row = el('div','save-row');
-    const st = el('span','save-state', noteOf(it).trim() ? ('已保存 · ' + fmtTime(state.notes[String(idx)] && state.notes[String(idx)].updatedAt)) : '尚未写笔记');
-    row.appendChild(st); row.appendChild(el('span','save-state','自动保存')); s4.appendChild(row); wrap.appendChild(s4);
+    const h4 = el('h3'); h4.appendChild(document.createTextNode('公开批注与评论 ')); h4.appendChild(el('span','hint','所有人可见 · 每条署名 · 不同用户以颜色区分 · 自动同步到云端')); s4.appendChild(h4);
+    const cmtBox = el('div','dbox');
+    const nameIn = el('input','cmt-name'); nameIn.type = 'text'; nameIn.maxLength = 24; nameIn.placeholder = '你的署名（大家都会看到）'; nameIn.value = myName; nameIn.setAttribute('aria-label','署名');
+    const ta = el('textarea','note-area'); ta.placeholder = '写下你对这篇文献的批注、想引用的句子、或和论文哪一部分相关……发布后所有人都能看到'; ta.spellcheck = false;
+    const frow = el('div','save-row');
+    const st = el('span','save-state','');
+    const postBtn = el('button','btn primary','发布评论'); postBtn.type = 'button';
+    frow.appendChild(st); frow.appendChild(postBtn);
+    const form = el('div','cmt-form'); form.appendChild(nameIn); form.appendChild(ta); form.appendChild(frow);
+    cmtBox.appendChild(form);
+    const cmtList = el('div','cmt-list'); cmtBox.appendChild(cmtList);
+    s4.appendChild(cmtBox); wrap.appendChild(s4);
 
-    let timer = null;
-    ta.addEventListener('input', () => {
-      const key = String(idx); const text = ta.value;
-      if (text.trim()) state.notes[key] = { text, updatedAt: new Date().toISOString() }; else delete state.notes[key];
-      saveLocal(); st.className = 'save-state'; st.textContent = '保存中…';
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (!online) { st.className = 'save-state'; st.textContent = '已保存在此浏览器 · ' + fmtTime(new Date()); render(); return; }
-        fetch(API + '/api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idx: key, text }) })
-          .then(r => { if (!r.ok) throw new Error('http'); return r.json(); })
-          .then(() => { st.className = 'save-state'; st.textContent = '已自动保存 · ' + fmtTime(new Date()); render(); })
-          .catch(() => { online = false; st.className = 'save-state'; st.textContent = '已保存在此浏览器 · ' + fmtTime(new Date()); render(); });
-      }, 650);
+    function drawComments(){
+      cmtList.textContent = '';
+      const items = commentsOf(idx);
+      if (!items.length) { cmtList.appendChild(el('div','cmt-empty','还没有人评论，写下第一条。')); return; }
+      items.forEach(c => {
+        const [fg, bg] = nameColor(c.name);
+        const item = el('div','cmt' + (c.uid === uid ? ' mine' : ''));
+        item.style.borderLeftColor = fg;
+        const av = el('span','cmt-avatar', Array.from(c.name.trim())[0] || '匿'); av.style.color = fg; av.style.background = bg;
+        item.appendChild(av);
+        const body = el('div','cmt-body');
+        const head = el('div','cmt-head');
+        const nm = el('span','cmt-name-badge', c.name); nm.style.color = fg; nm.style.background = bg;
+        head.appendChild(nm);
+        if (c.uid === uid) head.appendChild(el('span','cmt-me','我'));
+        head.appendChild(el('span','cmt-time', fmtTime(c.ts)));
+        if (c.uid === uid) {
+          const del = el('button','cmt-del','删除'); del.type = 'button';
+          del.addEventListener('click', () => {
+            if (!confirm('删除这条评论？删除后所有人都不再看到。')) return;
+            deleteComment(c.rowId).then(() => {
+              commentsByItem[String(idx)] = commentsOf(idx).filter(x => x.rowId !== c.rowId);
+              drawComments(); render();
+            }).catch(() => { st.className = 'save-state err'; st.textContent = '删除失败，请稍后再试'; });
+          });
+          head.appendChild(del);
+        }
+        body.appendChild(head);
+        body.appendChild(el('p','cmt-body-text', c.text));
+        item.appendChild(body);
+        cmtList.appendChild(item);
+      });
+    }
+    drawComments();
+
+    nameIn.addEventListener('input', () => { myName = nameIn.value.trim(); try { localStorage.setItem('thesis-hub-name', myName); } catch (_) {} });
+    postBtn.addEventListener('click', () => {
+      const text = ta.value.trim(), nm = nameIn.value.trim();
+      if (!nm) { st.className = 'save-state err'; st.textContent = '请先填署名，评论区会显示这个名字'; nameIn.focus(); return; }
+      if (!text) { st.className = 'save-state err'; st.textContent = '评论内容不能为空'; ta.focus(); return; }
+      myName = nm; try { localStorage.setItem('thesis-hub-name', nm); } catch (_) {}
+      postBtn.disabled = true; postBtn.textContent = '发送中…'; st.className = 'save-state'; st.textContent = '';
+      postComment(idx, text, nm).then(c => {
+        const k = String(idx); if (!commentsByItem[k]) commentsByItem[k] = [];
+        commentsByItem[k].push(c);
+        ta.value = ''; postBtn.disabled = false; postBtn.textContent = '发布评论';
+        st.className = 'save-state'; st.textContent = '已发布，所有人可见';
+        drawComments(); render();
+      }).catch(() => { postBtn.disabled = false; postBtn.textContent = '发布评论'; st.className = 'save-state err'; st.textContent = '发布失败，请检查网络后重试'; });
     });
 
     // 原文摘要
@@ -519,6 +660,11 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     detail.hidden = false;
     detail.scrollTop = 0;
     document.documentElement.style.overflow = 'hidden';
+    // 打开时顺手刷新一遍公开评论，看到别人刚发的
+    cloudLoadComments().then(() => {
+      render();
+      if (current === idx) { const ae = document.activeElement; if (!(ae && ae.matches && ae.matches('textarea, input'))) renderDetail(idx); }
+    }).catch(() => {});
   }
   function closeDetail(){
     if (current < 0) return;
@@ -537,21 +683,35 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   render();
   syncHash();
 
-  // 从本机服务载入已保存的笔记与评级；本机（file://）服务不在则亮提示条；纯静态托管则静默降级为浏览器保存
-  fetch(API + '/api/state').then(r => { if (!r.ok) throw new Error('http'); return r.json(); }).then(s => {
-    if (!s) return;
-    state.notes = Object.assign({}, state.notes, s.notes || {});
-    state.ratings = Object.assign({}, state.ratings, s.ratings || {});
-    saveLocal(); render();
+  drawSyncBadge();
+
+  // 启动：连接云端，读取评级（取本机与云端较新的一份）与全部公开评论
+  (async function initCloud(){
+    let ok = true;
+    try {
+      const [cloudState] = await Promise.all([cloudLoadState(), cloudLoadComments().catch(() => { ok = false; return null; })]);
+      // 多标签页/多设备：按条目的 updatedAt 取较新版本；云端缺的本地记录保留
+      const merged = Object.assign({}, state.ratings);
+      Object.entries(cloudState.ratings || {}).forEach(([k, v]) => {
+        const loc = merged[k];
+        if (!loc || String(v.updatedAt || '') >= String(loc.updatedAt || '')) merged[k] = v;
+      });
+      state.ratings = merged; saveLocal();
+      await cloudSaveState();
+      syncState = 'synced'; lastSyncAt = new Date(); drawSyncBadge();
+    } catch (_) {
+      syncState = 'error'; drawSyncBadge();
+    }
+    render();
     if (current >= 0) {
       const ae = document.activeElement;
-      if (!ae || !ae.classList || !ae.classList.contains('note-area')) renderDetail(current);
+      const editing = ae && ae.matches && ae.matches('textarea, input');
+      if (!editing) renderDetail(current);
     }
-  }).catch(() => {
-    online = false;
-    if (IS_FILE) $('srvbanner').hidden = false;
-    if (current >= 0) renderDetail(current);
-  });
+  })();
+
+  // 桌面双击版：本机 PDF 服务（127.0.0.1:8765）没起时提示；线上版不需要它
+  if (IS_FILE) fetch('http://127.0.0.1:8765/health').catch(() => { $('srvbanner').hidden = false; });
 })();
 </script>
 </body>
