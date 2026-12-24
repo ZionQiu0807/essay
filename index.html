@@ -146,6 +146,24 @@
   .meta-grid{display:grid;grid-template-columns:92px 1fr;gap:7px 14px;font-size:13px;margin:0}
   .meta-grid dt{color:var(--muted)} .meta-grid dd{margin:0;word-break:break-word}
   .note-flag{background:#e7ecf3;color:#3b557a}
+  /* 侧边留言板 */
+  .gb-fab{position:fixed;right:18px;bottom:24px;z-index:70;display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:11px 17px;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;font-family:inherit;letter-spacing:.02em}
+  .gb-fab:hover{opacity:.93}
+  .gb-fab .gb-n{background:rgba(255,255,255,.24);border-radius:999px;padding:0 8px;font-size:12px;min-width:20px;text-align:center;line-height:18px}
+  .gb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);z-index:80;background:var(--paper);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.14);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .22s ease;visibility:hidden}
+  .gb-drawer.open{transform:none;visibility:visible}
+  .gb-head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+  .gb-head h2{margin:0;font-size:19px;font-weight:600;line-height:1.3}
+  .gb-head small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .gb-close{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:17px;line-height:1;cursor:pointer;font-family:inherit}
+  .gb-close:hover{color:var(--accent);border-color:var(--accent)}
+  .gb-list{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:10px;align-content:start}
+  .gb-list .cmt{background:var(--card)}
+  .gb-list .cmt.mine{background:#fffaf2}
+  .gb-form{padding:12px 16px 16px;border-top:1px solid var(--line);background:var(--card);display:grid;gap:8px}
+  .gb-form .note-area{min-height:78px;font-size:13.5px}
+  .gb-form .cmt-name{max-width:none}
+  .gb-loading{font-size:12.5px;color:var(--muted);padding:4px 2px}
   .card.link{cursor:pointer}
   .card.link:hover{border-color:var(--accent)}
   @media (max-width:640px){
@@ -166,6 +184,7 @@
       <a href="#films">影片案例</a>
       <a href="#library">文献库</a>
       <a href="#log">检索日志</a>
+      <a href="#" id="nav-gb">留言板</a>
     </nav>
     <span class="syncbadge connecting" id="syncbadge">云端同步连接中…</span>
   </div>
@@ -175,7 +194,7 @@
   <div class="hero" id="overview">
     <div class="kicker">英语专业本科毕业论文 · 工作台</div>
     <h1>脆弱的英雄：2026 年好莱坞电影中的男性脆弱性与“嬷嬷”式女性观看</h1>
-    <p class="lead">本页汇总论文的研究框架、三部 2026 年影片案例与已搜集的文献。点任意条目的<b>标题</b>进入详情子页面：中文简介、原文摘要中文版、APA 引用、原文摘要、原文与本地 PDF 链接，还能自己改评级、在公开评论区署名留言（所有人可见，自动同步到云端数据库）。</p>
+    <p class="lead">本页汇总论文的研究框架、三部 2026 年影片案例与已搜集的文献。点任意条目的<b>标题</b>进入详情子页面：中文简介、原文摘要中文版、APA 引用、原文摘要、原文与本地 PDF 链接，还能自己改评级、在公开评论区署名留言（所有人可见，自动同步到云端数据库）。页面右下角的留言板也向所有访客开放，署名即可留话。</p>
   </div>
 
   <section id="questions">
@@ -242,6 +261,25 @@
   </section>
 </main>
 <div class="detail" id="detail" hidden aria-live="polite"></div>
+<button class="gb-fab" id="gb-fab" type="button" aria-label="打开留言板"><span>留言板</span><span class="gb-n" id="gb-count">0</span></button>
+<aside class="gb-drawer" id="gb-drawer" aria-label="留言板" aria-hidden="true">
+  <div class="gb-head">
+    <div>
+      <h2 class="serif">留言板</h2>
+      <small>署名后留言，所有人可见 · 自动同步到云端</small>
+    </div>
+    <button class="gb-close" id="gb-close" type="button" aria-label="关闭留言板">×</button>
+  </div>
+  <div class="gb-list" id="gb-list"></div>
+  <div class="gb-form">
+    <input class="cmt-name" id="gb-name" type="text" maxlength="24" placeholder="你的署名（大家都会看到）" aria-label="署名">
+    <textarea class="note-area" id="gb-text" placeholder="随便说点什么：对论文的想法、文献建议、打气都行……" spellcheck="false" aria-label="留言内容"></textarea>
+    <div class="save-row">
+      <span class="save-state" id="gb-state"></span>
+      <button class="btn primary" id="gb-post" type="button">发布留言</button>
+    </div>
+  </div>
+</aside>
 <footer>文献元数据主要来自 OpenAlex 与 Crossref，中文条目来自 CNKI 相关检索线索。本页为个人研究用工作台，数据随检索持续更新。</footer>
 
 <script>
@@ -261,6 +299,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pdW1rZWZ2Ym5obmNjbXdtYXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxODExNjYsImV4cCI6MjA5Nzc1NzE2Nn0.7VnPc81bIV1hsufk2r1Eo-0EnZJJhex_tU-8oEiOxcE';
   const STATE_ROW = 'thesis_workbench_state';   // 评级等站点状态：整行 JSON
   const CMT_PREFIX = 'thesis_cmt_';             // 每条公开评论一行：thesis_cmt_<文献号>_<用户ID>_<时间>
+  const GB_PREFIX = 'thesis_gb_';               // 侧边留言板每条一行：thesis_gb_<用户ID>_<时间>
   const sbHeaders = (extra) => Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, extra || {});
 
   // 评级缓存（本机）+ 浏览器身份（用于区分“我的评论”）
@@ -341,6 +380,31 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   async function deleteComment(rowId){
     const r = await fetch(SB_URL + '/rest/v1/site_content?id=eq.' + encodeURIComponent(rowId), { method: 'DELETE', headers: sbHeaders() });
     if (!r.ok) throw new Error('del ' + r.status);
+  }
+  // 侧边留言板（全站共用，不挂在某篇文献下）
+  let guestbook = [];
+  async function cloudLoadGuestbook(){
+    const r = await fetch(SB_URL + '/rest/v1/site_content?select=id,value&id=like.' + GB_PREFIX + '*', { headers: sbHeaders() });
+    if (!r.ok) throw new Error('guestbook ' + r.status);
+    const rows = await r.json();
+    guestbook = rows.map(row => {
+      try {
+        const v = JSON.parse(row.value);
+        return { rowId: row.id, name: String(v.name || '匿名'), text: String(v.text || ''), ts: v.ts || '', uid: String(v.uid || '') };
+      } catch (_) { return null; }
+    }).filter(Boolean).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  }
+  async function postGuestbook(text, name){
+    const ts = new Date().toISOString();
+    const rowId = GB_PREFIX + uid + '_' + Date.now().toString(36);
+    const payload = { name, text, ts, uid };
+    const r = await fetch(SB_URL + '/rest/v1/site_content', { method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify({ id: rowId, value: JSON.stringify(payload), updated_at: ts }) });
+    if (!r.ok) throw new Error('gb post ' + r.status);
+    return Object.assign({ rowId }, payload);
+  }
+  async function deleteGuestbook(rowId){
+    const r = await fetch(SB_URL + '/rest/v1/site_content?id=eq.' + encodeURIComponent(rowId), { method: 'DELETE', headers: sbHeaders() });
+    if (!r.ok) throw new Error('gb del ' + r.status);
   }
   // 同一署名的评论用同一种颜色（头像、署名底色、左侧色条一致），不同用户颜色不同
   const AV_COLORS = [
@@ -672,6 +736,69 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     detail.appendChild(wrap);
   }
 
+  // ---------- 侧边留言板（全站留言，署名 + 颜色区分）----------
+  const gbDrawer = $('gb-drawer'), gbListEl = $('gb-list'), gbCountEl = $('gb-count');
+  const gbOpen = () => gbDrawer.classList.contains('open');
+  function drawGuestbook(){
+    gbCountEl.textContent = String(guestbook.length);
+    gbListEl.textContent = '';
+    if (!guestbook.length) { gbListEl.appendChild(el('div','cmt-empty','还没有人留言，写下第一条吧。')); return; }
+    guestbook.forEach(c => {
+      const [fg, bg] = nameColor(c.name);
+      const item = el('div','cmt' + (c.uid === uid ? ' mine' : ''));
+      item.style.borderLeftColor = fg;
+      const av = el('span','cmt-avatar', Array.from(c.name.trim())[0] || '匿'); av.style.color = fg; av.style.background = bg;
+      item.appendChild(av);
+      const body = el('div','cmt-body');
+      const head = el('div','cmt-head');
+      const nm = el('span','cmt-name-badge', c.name); nm.style.color = fg; nm.style.background = bg;
+      head.appendChild(nm);
+      if (c.uid === uid) head.appendChild(el('span','cmt-me','我'));
+      head.appendChild(el('span','cmt-time', fmtTime(c.ts)));
+      if (c.uid === uid) {
+        const del = el('button','cmt-del','删除'); del.type = 'button';
+        del.addEventListener('click', () => {
+          if (!confirm('删除这条留言？删除后所有人都不再看到。')) return;
+          deleteGuestbook(c.rowId).then(() => {
+            guestbook = guestbook.filter(x => x.rowId !== c.rowId);
+            drawGuestbook();
+          }).catch(() => { const gs = $('gb-state'); gs.className = 'save-state err'; gs.textContent = '删除失败，请稍后再试'; });
+        });
+        head.appendChild(del);
+      }
+      body.appendChild(head);
+      body.appendChild(el('p','cmt-body-text', c.text));
+      item.appendChild(body);
+      gbListEl.appendChild(item);
+    });
+  }
+  function openGuestbook(){
+    gbDrawer.classList.add('open'); gbDrawer.setAttribute('aria-hidden','false');
+    const ni = $('gb-name'); if (ni && !ni.value) ni.value = myName;
+    cloudLoadGuestbook().then(drawGuestbook).catch(() => {
+      if (!guestbook.length) { gbListEl.textContent = ''; gbListEl.appendChild(el('div','cmt-empty','留言加载失败，请稍后刷新页面再试。')); }
+    });
+  }
+  function closeGuestbook(){ gbDrawer.classList.remove('open'); gbDrawer.setAttribute('aria-hidden','true'); }
+  $('gb-fab').addEventListener('click', () => { gbOpen() ? closeGuestbook() : openGuestbook(); });
+  $('gb-close').addEventListener('click', closeGuestbook);
+  $('nav-gb').addEventListener('click', e => { e.preventDefault(); openGuestbook(); });
+  $('gb-name').addEventListener('input', e => { myName = e.target.value.trim(); try { localStorage.setItem('thesis-hub-name', myName); } catch (_) {} });
+  $('gb-post').addEventListener('click', () => {
+    const nameIn = $('gb-name'), ta = $('gb-text'), st = $('gb-state'), btn = $('gb-post');
+    const nm = nameIn.value.trim(), text = ta.value.trim();
+    if (!nm) { st.className = 'save-state err'; st.textContent = '请先填署名，留言板会显示这个名字'; nameIn.focus(); return; }
+    if (!text) { st.className = 'save-state err'; st.textContent = '留言内容不能为空'; ta.focus(); return; }
+    myName = nm; try { localStorage.setItem('thesis-hub-name', nm); } catch (_) {}
+    btn.disabled = true; btn.textContent = '发送中…'; st.className = 'save-state'; st.textContent = '';
+    postGuestbook(text, nm).then(c => {
+      guestbook.unshift(c);
+      ta.value = ''; btn.disabled = false; btn.textContent = '发布留言';
+      st.className = 'save-state'; st.textContent = '已发布，所有人可见';
+      drawGuestbook();
+    }).catch(() => { btn.disabled = false; btn.textContent = '发布留言'; st.className = 'save-state err'; st.textContent = '发布失败，请检查网络后重试'; });
+  });
+
   function openDetail(idx){
     if (!DATA[idx]) return;
     if (current < 0) listScroll = window.scrollY || document.documentElement.scrollTop || 0;
@@ -698,7 +825,11 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     if (m) openDetail(parseInt(m[1], 10)); else closeDetail();
   }
   window.addEventListener('hashchange', syncHash);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && current >= 0) location.hash = ''; });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (gbOpen()) { closeGuestbook(); return; }
+    if (current >= 0) location.hash = '';
+  });
 
   render();
   syncHash();
@@ -709,7 +840,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   (async function initCloud(){
     let ok = true;
     try {
-      const [cloudState] = await Promise.all([cloudLoadState(), cloudLoadComments().catch(() => { ok = false; return null; })]);
+      const [cloudState] = await Promise.all([cloudLoadState(), cloudLoadComments().catch(() => { ok = false; return null; }), cloudLoadGuestbook().catch(() => null)]);
       // 多标签页/多设备：按条目的 updatedAt 取较新版本；云端缺的本地记录保留
       const merged = Object.assign({}, state.ratings);
       Object.entries(cloudState.ratings || {}).forEach(([k, v]) => {
@@ -723,6 +854,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       syncState = 'error'; drawSyncBadge();
     }
     render();
+    drawGuestbook();
     if (current >= 0) {
       const ae = document.activeElement;
       const editing = ae && ae.matches && ae.matches('textarea, input');
