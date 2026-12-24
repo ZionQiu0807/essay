@@ -147,9 +147,10 @@
   .meta-grid dt{color:var(--muted)} .meta-grid dd{margin:0;word-break:break-word}
   .note-flag{background:#e7ecf3;color:#3b557a}
   /* 侧边留言板 */
-  .gb-fab{position:fixed;right:18px;bottom:24px;z-index:70;display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:11px 17px;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;font-family:inherit;letter-spacing:.02em}
-  .gb-fab:hover{opacity:.93}
-  .gb-fab .gb-n{background:rgba(255,255,255,.24);border-radius:999px;padding:0 8px;font-size:12px;min-width:20px;text-align:center;line-height:18px}
+  .gb-fab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:70;display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--accent);color:#fff;border:none;border-radius:12px 0 0 12px;padding:16px 9px 14px;box-shadow:-4px 3px 16px rgba(0,0,0,.22);cursor:pointer;font-family:inherit;transition:transform .18s ease,background .18s ease}
+  .gb-fab:hover{background:#9c3630;transform:translateY(-50%) translateX(-3px)}
+  .gb-fab .gb-label{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.24em;font-size:14.5px;font-weight:600;line-height:1.1;text-indent:.24em}
+  .gb-fab .gb-n{background:rgba(255,255,255,.26);color:#fff;border-radius:999px;padding:1px 6px;font-size:11.5px;font-weight:700;min-width:22px;text-align:center;line-height:16px;letter-spacing:0}
   .gb-drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);z-index:80;background:var(--paper);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.14);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .22s ease;visibility:hidden}
   .gb-drawer.open{transform:none;visibility:visible}
   .gb-head{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card)}
@@ -194,7 +195,7 @@
   <div class="hero" id="overview">
     <div class="kicker">英语专业本科毕业论文 · 工作台</div>
     <h1>脆弱的英雄：2026 年好莱坞电影中的男性脆弱性与“嬷嬷”式女性观看</h1>
-    <p class="lead">本页汇总论文的研究框架、三部 2026 年影片案例与已搜集的文献。点任意条目的<b>标题</b>进入详情子页面：中文简介、原文摘要中文版、APA 引用、原文摘要、原文与本地 PDF 链接，还能自己改评级、在公开评论区署名留言（所有人可见，自动同步到云端数据库）。页面右下角的留言板也向所有访客开放，署名即可留话。</p>
+    <p class="lead">本页汇总论文的研究框架、三部 2026 年影片案例与已搜集的文献。点任意条目的<b>标题</b>进入详情子页面：中文简介、原文摘要中文版、APA 引用、原文摘要、原文与本地 PDF 链接，还能自己改评级、在公开评论区署名留言（所有人可见，自动同步到云端数据库）。页面右侧的留言板也向所有访客开放，署名即可留话。</p>
   </div>
 
   <section id="questions">
@@ -261,7 +262,7 @@
   </section>
 </main>
 <div class="detail" id="detail" hidden aria-live="polite"></div>
-<button class="gb-fab" id="gb-fab" type="button" aria-label="打开留言板"><span>留言板</span><span class="gb-n" id="gb-count">0</span></button>
+<button class="gb-fab" id="gb-fab" type="button" aria-label="打开留言板"><span class="gb-label">留言板</span><span class="gb-n" id="gb-count">0</span></button>
 <aside class="gb-drawer" id="gb-drawer" aria-label="留言板" aria-hidden="true">
   <div class="gb-head">
     <div>
