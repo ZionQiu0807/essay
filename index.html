@@ -183,6 +183,11 @@ section:last-of-type{border-bottom:none}
 .tag.rt:focus-visible{outline:2px solid var(--key);outline-offset:2px}
 .tag.read-flag{--tone:var(--key)}
 .tag.unread-flag{--tone:var(--muted)}
+.tag.star-on{--tone:var(--lamp)}
+.tag.star-off,.tag.todo-off{--tone:var(--muted)}
+.tag.todo-on{--tone:var(--key)}
+.gchip[data-list="star"]::before{content:"☆ ";font-weight:400}
+.gchip[data-list="star"].on::before{content:"★ ";font-weight:700}
 .access-key{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
 .lit .pdflink{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-size:12px;font-weight:600;color:var(--ink);background:var(--face);padding:4px 11px;border-radius:8px;box-shadow:var(--raise-sm);transition:box-shadow .15s var(--ease),transform .15s var(--ease),color .15s}
 .lit .pdflink::before{content:"▸";color:var(--key)}
@@ -483,7 +488,7 @@ footer{border-top:1px solid var(--line);margin-top:8px;padding-top:28px;letter-s
 
   <section id="library">
     <div class="sec-head"><h2>文献库</h2><span class="en">Literature</span></div>
-    <p class="sec-note">共 <span id="lib-total">0</span> 条。点标题进详情页看中文简介与 APA；等级与已读/未读都可在详情页或列表里自己改（列表与筛选同步）。默认排序：先列已有本地 PDF 的文献（组内按 A → B → C），最后是付费或无获取来源。语言筛选按原文语言分类：有本地 PDF 的按 PDF 正文语言判定（英文 113、中文 30、波兰文 1、意大利文 1、日文 1、韩文 1），没有 PDF 的按标题文字判断（英文 88、中文 7）。等级说明：A-已核验（书目经 OpenAlex/Crossref/CNKI 核对，可直接作为引用候选）；B-精读（强相关，待精读）；C-背景（外围或背景）；待核验（中文线索，书目字段不全，暂不作正式引文）。</p>
+    <p class="sec-note">共 <span id="lib-total">0</span> 条。点标题进详情页看中文简介与 APA；等级与已读/未读都可在详情页或列表里自己改（列表与筛选同步）。默认排序：先列已有本地 PDF 的文献（组内按 A → B → C），最后是付费或无获取来源。语言筛选按原文语言分类：有本地 PDF 的按 PDF 正文语言判定（英文 113、中文 30、波兰文 1、意大利文 1、日文 1、韩文 1），没有 PDF 的按标题文字判断（英文 88、中文 7）。等级说明：A-已核验（书目经 OpenAlex/Crossref/CNKI 核对，可直接作为引用候选）；B-精读（强相关，待精读）；C-背景（外围或背景）；待核验（中文线索，书目字段不全，暂不作正式引文）。点条目上的“☆ 星标”可加入收藏夹、点“待看”可加入待看清单，两者相互独立、可同时选；工具栏“全部清单”可按清单筛选。</p>
     <div class="chips" id="access-chips"></div>
     <p class="access-key">获取状态说明：<b>已有本地全文</b>＝已下载到桌面文件夹，可直接打开 PDF；<b>付费或无获取来源</b>＝出版社付费墙、知网未订购，或暂未找到可下载的公开全文。</p>
     <p class="access-key">本地 PDF 已全部整理到桌面文件夹 <b>论文文献PDF</b>（按 01–09 主题分 9 个文件夹，附 <code>00_文献索引.csv</code>）。条目下方的“打开本地 PDF”走本机文献服务（<code>127.0.0.1:8765</code>），点一下就在浏览器新标签里打开该 PDF；服务随开机自启，如果换机器或它没起来，双击桌面上的 <b>论文文献工作台</b> 启动后再刷新本页；桌面上的 <b>男性脆弱性与嬷嬷文化·文献工作台.html</b> 就是本页本体，双击即可打开。</p>
@@ -492,6 +497,7 @@ footer{border-top:1px solid var(--line);margin-top:8px;padding-top:28px;letter-s
       <select id="fLang" aria-label="原语言"><option value="">全部语言</option></select>
       <select id="fGrade" aria-label="等级"><option value="">全部等级</option><option value="A-已核验">A-已核验</option><option value="B-精读">B-精读</option><option value="C-背景">C-背景</option><option value="待核验">待核验</option></select>
       <select id="fRead" aria-label="阅读状态"><option value="">全部阅读状态</option><option value="unread">未读</option><option value="read">已读</option></select>
+      <select id="fList" aria-label="我的清单"><option value="">全部清单</option><option value="star">★ 星标收藏</option><option value="todo">待看清单</option></select>
       <select id="fTopic" aria-label="主题"><option value="">全部主题</option></select>
       <select id="fAccess" aria-label="获取状态"><option value="">全部获取状态</option><option value="fulltext">已有本地全文</option><option value="film">影片案例</option><option value="rest">付费或无获取来源</option></select>
       <span class="count" id="count"></span>
@@ -574,8 +580,11 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   const sbHeaders = (extra) => Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, extra || {});
 
   // 评级缓存（本机）+ 浏览器身份（用于区分“我的评论”）
-  let state = { ratings: {}, read: {} };
-  try { const s = JSON.parse(localStorage.getItem(LS) || '{}'); if (s && s.ratings) state.ratings = s.ratings; if (s && s.read) state.read = s.read; } catch (_) {}
+  let state = { ratings: {}, read: {}, star: {}, todo: {} };
+  try {
+    const s = JSON.parse(localStorage.getItem(LS) || '{}');
+    ['ratings', 'read', 'star', 'todo'].forEach(k => { if (s && s[k]) state[k] = s[k]; });
+  } catch (_) {}
   const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (_) {} };
   let uid = ''; try { uid = localStorage.getItem('thesis-hub-uid') || ''; } catch (_) {}
   if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('thesis-hub-uid', uid); } catch (_) {} }
@@ -591,6 +600,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   const gradeChanged = (it) => !!(userRating(it) && userRating(it) !== it.grade);
   const readEntry = (it) => state.read[String(it._i)];
   const isRead = (it) => !!(readEntry(it) && readEntry(it).read);
+  const listEntry = (key, it) => state[key][String(it._i)];
+  const inList = (key, it) => { const e = listEntry(key, it); return !!(e && e[key]); };
   const fmtTime = (iso) => { const d = new Date(iso || Date.now()); const p = (n) => String(n).padStart(2, '0'); return p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 
   // 云端同步状态
@@ -608,9 +619,9 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     const r = await fetch(SB_URL + '/rest/v1/site_content?select=value&id=eq.' + STATE_ROW, { headers: sbHeaders() });
     if (!r.ok) throw new Error('load ' + r.status);
     const rows = await r.json();
-    if (!rows.length || !rows[0].value) return { ratings: {}, read: {} };
+    if (!rows.length || !rows[0].value) return { ratings: {}, read: {}, star: {}, todo: {} };
     const v = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
-    return { ratings: v.ratings || {}, read: v.read || {} };
+    return { ratings: v.ratings || {}, read: v.read || {}, star: v.star || {}, todo: v.todo || {} };
   }
   async function cloudSaveState(){
     const r = await fetch(SB_URL + '/rest/v1/site_content', { method: 'POST', headers: sbHeaders({ Prefer: 'resolution=merge-duplicates' }), body: JSON.stringify({ id: STATE_ROW, value: JSON.stringify(state), updated_at: new Date().toISOString() }) });
@@ -762,6 +773,13 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     const lang = $('fLang').value;
     const grade = $('fGrade').value;
     const readFilter = $('fRead').value;
+    const listFilter = $('fList').value;
+    const fl = $('fList');
+    if (fl) {
+      fl.options[0].textContent = '全部清单';
+      fl.options[1].textContent = '★ 星标收藏 · ' + DATA.filter(it => inList('star', it)).length;
+      fl.options[2].textContent = '待看清单 · ' + DATA.filter(it => inList('todo', it)).length;
+    }
     const topic = $('fTopic').value;
     const access = $('fAccess').value;
     [...accChips.children].forEach(c => { const on = c.dataset.val === access; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -769,6 +787,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       if (lang && (it.lang || 'en') !== lang) return false;
       if (grade && gradeOf(it) !== grade) return false;
       if (readFilter && (readFilter === 'read') !== isRead(it)) return false;
+      if (listFilter === 'star' && !inList('star', it)) return false;
+      if (listFilter === 'todo' && !inList('todo', it)) return false;
       if (topic && !it.tags.includes(topic)) return false;
       if (access && it.access !== access) return false;
       if (q) {
@@ -790,7 +810,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     });
     list.textContent = '';
     $('count').textContent = '显示 ' + rows.length + ' 条';
-    if (!rows.length) { list.appendChild(el('div','empty','没有匹配的条目，换个关键词或清空筛选试试。')); return; }
+    if (!rows.length) { list.appendChild(el('div','empty', listFilter ? '这个清单还是空的：在文献条目上点“☆ 星标”或“待看”就能加进来。' : '没有匹配的条目，换个关键词或清空筛选试试。')); return; }
     const GROUP_LABEL = ['已有本地全文 · 按 A → B → C 排列', '2026 影片案例', '付费或无获取来源'];
     const frag = document.createDocumentFragment();
     let lastGroup = -1;
@@ -816,6 +836,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       d.appendChild(el('p','note', it.note));
       const tags = el('div','tags');
       tags.appendChild(readTag(it));
+      tags.appendChild(listTag(it, 'star'));
+      tags.appendChild(listTag(it, 'todo'));
       const g = gradeOf(it);
       tags.appendChild(el('span','tag ' + (GRADE_CLS[g] || 'gV'), g + (gradeChanged(it) ? ' · 自改' : '')));
       (it.tags||[]).forEach(t => { if (GRADE_CLS[t]) return; tags.appendChild(el('span', isZh(it) ? 'tag lz' : 'tag', t)); });
@@ -833,7 +855,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     });
     list.appendChild(frag);
   }
-  ['q','fLang','fGrade','fRead','fTopic','fAccess'].forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
+  ['q','fLang','fGrade','fRead','fList','fTopic','fAccess'].forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
 
   // ---------- 详情子页面 ----------
   const detail = $('detail');
@@ -863,6 +885,28 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setRead(it._i, !rd); });
     return b;
   }
+  function listTag(it, key){
+    const on = inList(key, it);
+    const label = key === 'star' ? (on ? '★ 已星标' : '☆ 星标') : (on ? '✓ 待看' : '待看');
+    const cls = key === 'star' ? (on ? 'star-on' : 'star-off') : (on ? 'todo-on' : 'todo-off');
+    const b = el('button','tag rt ' + cls, label);
+    b.type = 'button'; b.dataset.list = key;
+    b.title = key === 'star'
+      ? (on ? '已加入星标收藏 · 点一下移出' : '点一下加入星标收藏')
+      : (on ? '已在待看清单 · 点一下移出' : '点一下加入待看清单');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', (key === 'star' ? '星标收藏' : '待看清单') + '，' + (on ? '已加入' : '未加入') + '，点击切换');
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setList(key, it._i, !on); });
+    return b;
+  }
+  function setList(key, idx, val){
+    const it = DATA[idx]; if (!it) return;
+    state[key][String(idx)] = { [key]: !!val, updatedAt: new Date().toISOString() };
+    saveLocal(); render();
+    if (current === idx) renderDetail(idx);
+    queueRatingSync();
+  }
+
   function setRead(idx, val){
     const it = DATA[idx]; if (!it) return;
     state.read[String(idx)] = { read: !!val, updatedAt: new Date().toISOString() };
@@ -900,6 +944,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     // 标签
     const tags = el('div','tags');
     tags.appendChild(readTag(it));
+    tags.appendChild(listTag(it, 'star'));
+    tags.appendChild(listTag(it, 'todo'));
     const g = gradeOf(it);
     tags.appendChild(el('span','tag ' + (GRADE_CLS[g] || 'gV'), g + (gradeChanged(it) ? ' · 自改' : '')));
     (it.tags||[]).forEach(t => { if (GRADE_CLS[t]) return; tags.appendChild(el('span', isZh(it) ? 'tag lz' : 'tag', t)); });
@@ -961,6 +1007,20 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       rc.appendChild(b);
     });
     s3r.appendChild(rc); wrap.appendChild(s3r);
+
+    // 我的清单
+    const s3l = el('div','dsec');
+    const h3l = el('h3'); h3l.appendChild(document.createTextNode('我的清单 ')); h3l.appendChild(el('span','hint','星标收藏夹与待看清单相互独立、可同时选；列表与筛选同步生效')); s3l.appendChild(h3l);
+    const lc = el('div','grade-chips');
+    [['star', '星标收藏'], ['todo', '待看清单']].forEach(([key, label]) => {
+      const on = inList(key, it);
+      const b = el('button','gchip' + (on ? ' on' : ''), label);
+      b.type = 'button'; b.dataset.list = key;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.addEventListener('click', () => setList(key, idx, !on));
+      lc.appendChild(b);
+    });
+    s3l.appendChild(lc); wrap.appendChild(s3l);
 
     // 公开批注与评论（所有人可见 · 署名 · 不同用户颜色区分）
     const s4 = el('div','dsec');
@@ -1221,18 +1281,16 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     try {
       const [cloudState] = await Promise.all([cloudLoadState(), cloudLoadComments().catch(() => { ok = false; return null; }), cloudLoadGuestbook().catch(() => null)]);
       // 多标签页/多设备：按条目的 updatedAt 取较新版本；云端缺的本地记录保留
-      const merged = Object.assign({}, state.ratings);
-      Object.entries(cloudState.ratings || {}).forEach(([k, v]) => {
-        const loc = merged[k];
-        if (!loc || String(v.updatedAt || '') >= String(loc.updatedAt || '')) merged[k] = v;
-      });
-      state.ratings = merged;
-      const mergedRead = Object.assign({}, state.read);
-      Object.entries(cloudState.read || {}).forEach(([k, v]) => {
-        const loc = mergedRead[k];
-        if (!loc || String((v && v.updatedAt) || '') >= String((loc && loc.updatedAt) || '')) mergedRead[k] = v;
-      });
-      state.read = mergedRead; saveLocal();
+      const mergeByTime = (local, cloud) => {
+        const merged = Object.assign({}, local || {});
+        Object.entries(cloud || {}).forEach(([k, v]) => {
+          const loc = merged[k];
+          if (!loc || String((v && v.updatedAt) || '') >= String((loc && loc.updatedAt) || '')) merged[k] = v;
+        });
+        return merged;
+      };
+      ['ratings', 'read', 'star', 'todo'].forEach(k => { state[k] = mergeByTime(state[k], cloudState[k]); });
+      saveLocal();
       await cloudSaveState();
       syncState = 'synced'; lastSyncAt = new Date(); drawSyncBadge();
     } catch (_) {
