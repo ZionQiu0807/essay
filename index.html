@@ -215,6 +215,7 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:12.5px}
 .detail-kicker{margin:22px 0 6px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
 .detail h1{font-size:clamp(22px,3.2vw,32px);line-height:1.35;margin:0 0 10px;font-weight:700}
 .byline-d{font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.detail .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
 .actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0 4px}
 .btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:9px 16px;border-radius:12px;border:0;background:var(--face);color:var(--ink);cursor:pointer;text-decoration:none;font-family:inherit;box-shadow:var(--raise-sm);transition:box-shadow .15s var(--ease),transform .15s var(--ease),color .15s}
 .btn:hover{color:var(--key);text-decoration:none}
@@ -334,6 +335,9 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:12.5px}
   .rq-item{grid-template-columns:1fr}
   .rq-item .num{font-size:13px}
   .log-row{grid-template-columns:1fr}
+  .dsec h3{flex-wrap:wrap}
+  .dsec h3 .hint{text-align:left}
+  body.detail-open .gb-fab,body.detail-open .theme-pick{display:none}
   .theme-pick{left:10px;bottom:10px}
   .tp-fab{padding:8px 13px 8px 10px;font-size:12px}
 }
@@ -881,7 +885,14 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     });
     list.textContent = '';
     $('count').textContent = '显示 ' + rows.length + ' 条';
-    if (!rows.length) { list.appendChild(el('div','empty', listFilter ? '这个清单还是空的：在文献条目上点“☆ 星标”或“待看”就能加进来。' : (tagFilter ? '还没有带“' + tagFilter + '”标签的文献：进详情页在“我的标签”里加上，就能在这里按标签筛选。' : '没有匹配的条目，换个关键词或清空筛选试试。'))); return; }
+    if (!rows.length) {
+      const listEmpty = listFilter && !DATA.some(it => inList(listFilter, it));
+      const tagEmpty = tagFilter && !DATA.some(it => userTags(it).includes(tagFilter));
+      const msg = listEmpty ? '这个清单还是空的：在文献条目上点“☆ 星标”或“待看”就能加进来。'
+        : tagEmpty ? '还没有带“' + tagFilter + '”标签的文献：进详情页在“我的标签”里加上，就能在这里按标签筛选。'
+        : '当前筛选条件下没有条目，换个关键词或放宽筛选试试。';
+      list.appendChild(el('div','empty', msg)); return;
+    }
     const GROUP_LABEL = ['已有本地全文', '2026 影片案例', '付费或无获取来源'];
     const frag = document.createDocumentFragment();
     let lastGroup = -1;
@@ -997,8 +1008,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     const it = DATA[idx]; if (!it) return;
     const arr = [];
     (list || []).forEach(t => { const c = cleanTag(t); if (c && !arr.some(x => x.toLowerCase() === c.toLowerCase())) arr.push(c); });
-    if (arr.length) state.tags[String(idx)] = { tags: arr, updatedAt: new Date().toISOString() };
-    else delete state.tags[String(idx)];
+    // 清空也保留一条空数组（带时间戳）：否则别的设备会把已删除的旧标签又合并回来
+    state.tags[String(idx)] = { tags: arr, updatedAt: new Date().toISOString() };
     saveLocal(); render();
     if (current === idx) renderDetail(idx);
     queueRatingSync();
@@ -1006,6 +1017,11 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
 
   function renderDetail(idx){
     const it = DATA[idx]; if (!it) return;
+    // 同一篇重绘（切换已读/星标/标签等）时保留滚动位置与未发布的评论草稿
+    const sameItem = detail.dataset.idx === String(idx);
+    const prevScroll = sameItem ? detail.scrollTop : 0;
+    const taPrev = sameItem ? detail.querySelector('.note-area') : null;
+    const draftText = taPrev ? taPrev.value : '';
     detail.textContent = '';
     const wrap = el('div','detail-inner');
     const back = el('button','detail-back','← 返回文献库'); back.type = 'button';
@@ -1095,7 +1111,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
       setUserTags(idx, userTags(it).concat(parts));
       const ni = detail.querySelector('#tag-in'); if (ni) ni.focus();
     };
-    ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitTag(); } });
+    ti.addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); commitTag(); } });
     addBtn.addEventListener('click', commitTag);
     picker.appendChild(ti); picker.appendChild(addBtn); picker.appendChild(sug);
     tb.appendChild(picker);
@@ -1229,6 +1245,9 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     b6.appendChild(dl); s6.appendChild(b6); wrap.appendChild(s6);
 
     detail.appendChild(wrap);
+    detail.dataset.idx = String(idx);
+    if (draftText) { const taNow = detail.querySelector('.note-area'); if (taNow) taNow.value = draftText; }
+    detail.scrollTop = prevScroll;
   }
 
   // ---------- 侧边留言板（全站留言，署名 + 颜色区分）----------
@@ -1301,6 +1320,7 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
     renderDetail(idx);
     detail.hidden = false;
     detail.scrollTop = 0;
+    document.body.classList.add('detail-open');
     document.documentElement.style.overflow = 'hidden';
     // 打开时顺手刷新一遍公开评论，看到别人刚发的
     cloudLoadComments().then(() => {
@@ -1311,7 +1331,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   function closeDetail(){
     if (current < 0) return;
     current = -1;
-    detail.hidden = true; detail.textContent = '';
+    detail.hidden = true; detail.textContent = ''; detail.dataset.idx = '';
+    document.body.classList.remove('detail-open');
     document.documentElement.style.overflow = '';
     window.scrollTo(0, listScroll);
   }
@@ -1322,6 +1343,8 @@ const DATA = [{"itemType":"journalArticle","title":"What is hegemonic masculinit
   window.addEventListener('hashchange', syncHash);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    const ae = document.activeElement || null;
+    if (ae && ae.matches && ae.matches('textarea, input')) return; // 正在写内容时不关页面，避免丢草稿
     if (gbOpen()) { closeGuestbook(); return; }
     if (current >= 0) location.hash = '';
   });
